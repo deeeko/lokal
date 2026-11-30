@@ -445,10 +445,11 @@ export function units6Of(amount) {
   return m ? BigInt(m[1]) * 1_000_000n + BigInt(((m[2] ?? "") + "000000").slice(0, 6)) : 0n;
 }
 // ---------- is the agent online? (GET /api/status?agent=1: the last heartbeat autopilot sent) ----------
-// The server stores a heartbeat at most every ~4 minutes, so the agent counts as offline only when the last one is older
-// than 15 minutes. The pay pages only WARN (never block: the payment is safe and is paid when the agent is back, or
-// refunded); when the status can't be read, they show nothing, so there are no false alarms.
-export const AGENT_OFFLINE_MS = 15 * 60_000;
+// The server stores a heartbeat at most every ~50 minutes (api/status.js AGENT_WRITE_MS, to save storage
+// writes), so the agent counts as offline only when the last one is older than 60 minutes. The pay pages only
+// WARN (never block: the payment is safe and is paid when the agent is back, or refunded); when the status can't be
+// read, they show nothing, so there are no false alarms.
+export const AGENT_OFFLINE_MS = 60 * 60_000;
 /**
  * Online or offline from a ?agent=1 answer: { online: boolean, ageSec } or null when it can't tell (a malformed
  * answer, no heartbeat ever stored). Uses the server's own ageSec; lastSeen + nowMs only when ageSec is missing.

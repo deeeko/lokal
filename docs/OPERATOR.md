@@ -66,13 +66,14 @@ GET /api/status?agent=1
 ```
 
 Cached at the edge for 10 seconds like every GET. The site can show "Agent online · last seen N min ago" from `ageSec`
-(the watchdog below calls the agent offline after 10 minutes). The tag pay page, the pot spray page and the
-payment-link page use it: when the last heartbeat is older than 15 minutes they show "The agent is offline right now"
+(the server stores a heartbeat about every 50 minutes, sooner when something changes,
+and the watchdog below calls the agent offline after 60 minutes). The tag pay page, the pot spray page and the
+payment-link page use it: when the last heartbeat is older than 60 minutes they show "The agent is offline right now"
 above the Pay button (a warning only; nothing when the status can't be read).
 
 **Watchdog** (`.github/workflows/agent-watchdog.yml`, `scripts/agent-watchdog.mjs`): every 15 minutes GitHub Actions
 reads `?agent=1` and sends a Telegram alert (repository secrets `ALERT_TELEGRAM_TOKEN`, `ALERT_TELEGRAM_CHAT_ID`) when
-the last heartbeat is more than 10 minutes old or the status server can't be read; while it stays down it re-alerts
+the last heartbeat is more than 60 minutes old or the status server can't be read; while it stays down it re-alerts
 every 60 minutes, and it sends one "back online" message when heartbeats return.
 
 ## Refunds

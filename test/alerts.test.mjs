@@ -232,15 +232,18 @@ test("heartbeat: about once a minute, valid fields, never awaited by a payout; s
   assert.ok(STATUS_DOWN_ALERT_MS === 10 * 60_000);
 });
 
-test("watchdog (GitHub Actions): alert when the heartbeat is 10+ minutes old, re-alert hourly, one 'back online'", async () => {
-  const { REALERT_MS, readAgentStatus, watchdogDecision } = await import("../scripts/agent-watchdog.mjs");
+test("watchdog (GitHub Actions): alert when the heartbeat is 60+ minutes old, re-alert hourly, one 'back online'", async () => {
+  const { REALERT_MS, STALE_SEC, readAgentStatus, watchdogDecision } = await import("../scripts/agent-watchdog.mjs");
+  assert.equal(STALE_SEC, 60 * 60);
   const up = { ok: true, agent: { ageSec: 70, lastSeen: "2026-11-21T12:00:00.000Z" } };
-  const stale = { ok: true, agent: { ageSec: 11 * 60, lastSeen: "2026-11-21T11:49:00.000Z" } };
+  const gap = { ok: true, agent: { ageSec: 51 * 60, lastSeen: "2026-11-21T11:09:00.000Z" } }; // between stored heartbeats
+  const stale = { ok: true, agent: { ageSec: 61 * 60, lastSeen: "2026-11-21T10:59:00.000Z" } };
   let s = {};
   let d = watchdogDecision(s, up, 0);
   assert.equal(d.message, null);
+  assert.equal(watchdogDecision(d.state, gap, 500).message, null, "a normal gap is not an outage");
   d = watchdogDecision(d.state, stale, 1000);
-  assert.match(d.message, /looks offline: its last heartbeat was 11 minutes ago.*watch --execute/);
+  assert.match(d.message, /looks offline: its last heartbeat was 61 minutes ago.*watch --execute/);
   d = watchdogDecision(d.state, stale, 1000 + 15 * 60_000);
   assert.equal(d.message, null, "not again within the hour");
   d = watchdogDecision(d.state, { error: "HTTP 503" }, 1000 + REALERT_MS);

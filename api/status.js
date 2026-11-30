@@ -27,8 +27,12 @@ export {
   agentView, refundNo, isConflict, RANK,
 } from "../lib/status.mjs";
 
-/** A heartbeat is written to the blob at most this often unless lowGas, autoRefund or version changed. */
-export const AGENT_WRITE_MS = 4 * 60_000;
+/**
+ * A heartbeat is written to the blob at most this often unless lowGas, autoRefund or version changed (fewer storage
+ * writes: under 900 a month even with autopilot running day and night). Keep it below AGENT_OFFLINE_MS (site) and
+ * STALE_SEC (watchdog).
+ */
+export const AGENT_WRITE_MS = 50 * 60_000;
 
 const GET_CACHE = "public, s-maxage=10, stale-while-revalidate=30";
 const UNAVAILABLE = { ok: false, reason: "unavailable" };

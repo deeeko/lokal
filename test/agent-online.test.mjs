@@ -7,16 +7,26 @@ import { AGENT_OFFLINE_MS, agentAgeText, agentOfflineText, agentOnline, readAgen
 const answer = (agent) => ({ ok: true, source: "agent", agent });
 const NOW = Date.parse("2026-11-25T12:00:00Z");
 
-test("offline means the last heartbeat is older than 15 minutes", () => {
-  assert.equal(AGENT_OFFLINE_MS, 15 * 60_000);
+test("offline means the last heartbeat is older than 60 minutes", () => {
+  assert.equal(AGENT_OFFLINE_MS, 60 * 60_000);
   assert.deepEqual(agentOnline(answer({ lastSeen: "2026-11-25T11:58:00Z", ageSec: 120 }), NOW), { online: true, ageSec: 120 });
-  assert.deepEqual(agentOnline(answer({ ageSec: 900 }), NOW), { online: true, ageSec: 900 }); // exactly 15 min: still online
-  assert.deepEqual(agentOnline(answer({ ageSec: 901 }), NOW), { online: false, ageSec: 901 });
+  assert.deepEqual(agentOnline(answer({ ageSec: 51 * 60 }), NOW), { online: true, ageSec: 51 * 60 }); // a normal gap between stored heartbeats
+  assert.deepEqual(agentOnline(answer({ ageSec: 3600 }), NOW), { online: true, ageSec: 3600 }); // exactly 60 min: still online
+  assert.deepEqual(agentOnline(answer({ ageSec: 3601 }), NOW), { online: false, ageSec: 3601 });
   assert.deepEqual(agentOnline(answer({ ageSec: 7200 }), NOW), { online: false, ageSec: 7200 });
 });
 
+test("the server stores a heartbeat often enough that a running agent never looks offline", async () => {
+  const { AGENT_WRITE_MS } = await import("../api/status.js");
+  const { STALE_SEC } = await import("../scripts/agent-watchdog.mjs");
+  assert.ok(AGENT_WRITE_MS + 2 * 60_000 < AGENT_OFFLINE_MS, "site cutoff leaves room for the write gap");
+  assert.ok(AGENT_WRITE_MS + 2 * 60_000 < STALE_SEC * 1000, "watchdog cutoff leaves room for the write gap");
+  // heartbeats alone (24/7) stay at or under 1,000 storage writes a month
+  assert.ok((30 * 24 * 60 * 60_000) / AGENT_WRITE_MS <= 1000, "heartbeat writes stay light");
+});
+
 test("without ageSec, lastSeen and the page's clock decide; a negative age counts as zero", () => {
-  assert.deepEqual(agentOnline(answer({ lastSeen: "2026-11-25T11:30:00Z" }), NOW), { online: false, ageSec: 1800 });
+  assert.deepEqual(agentOnline(answer({ lastSeen: "2026-11-25T10:30:00Z" }), NOW), { online: false, ageSec: 5400 });
   assert.deepEqual(agentOnline(answer({ lastSeen: "2026-11-25T11:55:00Z" }), NOW), { online: true, ageSec: 300 });
   assert.deepEqual(agentOnline(answer({ ageSec: -5 }), NOW), { online: true, ageSec: 0 });
 });
@@ -41,8 +51,8 @@ test("the wording: quiet when online, one calm sentence when offline", () => {
 
 test("readAgentOnline asks ?agent=1 and gives up quietly on any error", async () => {
   let asked = null;
-  const ok = async (url) => { asked = url; return { status: 200, json: async () => answer({ lastSeen: "x", ageSec: 1800 }) }; };
-  assert.deepEqual(await readAgentOnline({ fetchImpl: ok, force: true }), { online: false, ageSec: 1800 });
+  const ok = async (url) => { asked = url; return { status: 200, json: async () => answer({ lastSeen: "x", ageSec: 5400 }) }; };
+  assert.deepEqual(await readAgentOnline({ fetchImpl: ok, force: true }), { online: false, ageSec: 5400 });
   assert.equal(asked, "/api/status?agent=1");
   assert.equal(await readAgentOnline({ fetchImpl: async () => ({ status: 503, json: async () => ({}) }), force: true }), null);
   assert.equal(await readAgentOnline({ fetchImpl: async () => { throw new Error("offline"); }, force: true }), null);

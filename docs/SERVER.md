@@ -165,7 +165,7 @@ step, saves, releases the lock and exits 0. It gets 120 seconds before systemd f
 ## The pay pages say when the agent is offline
 
 The tag pay page, the pot spray page and the payment-link page read `GET /api/status?agent=1` (the last heartbeat)
-when they open. If the last heartbeat is older than 15 minutes, a small line appears above the Pay button: "The agent
+when they open. If the last heartbeat is older than 60 minutes, a small line appears above the Pay button: "The agent
 is offline right now (last seen N min ago). Your payment is safe and will be paid when it's back, or it can be
 refunded." While the agent is online, nothing is shown. It only warns, it never blocks paying, and when the status
 can't be read it shows nothing (no false alarms).

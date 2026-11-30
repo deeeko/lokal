@@ -2,6 +2,15 @@
 
 Newest first. This was the README's progress log; it moved here when the README was cut to one page.
 
+## 2026-11-30: lighter heartbeat storage
+
+- **The status server stores the agent's heartbeat about every 50 minutes instead of every 4** (`AGENT_WRITE_MS` in
+  `api/status.js`), still at once when gas runs low, auto-refund is switched or the agent version changes.
+- To match, the pay pages call the agent offline after **60 minutes** without a heartbeat (was 15), and the GitHub
+  Actions watchdog alerts on Telegram after **60 minutes** (was 10). Payments are unaffected: they are paid when the
+  agent is back, or refunded.
+- Tests: the new cutoffs, a normal 51-minute gap is not an outage, and the write interval stays inside both cutoffs.
+
 ## 2026-11-25: the agent on a server
 
 - **Run the agent 24/7 on a free Linux server** (Oracle Cloud Always Free, Ubuntu 24.04, x86 or ARM) instead of the

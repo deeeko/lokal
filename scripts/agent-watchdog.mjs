@@ -1,13 +1,14 @@
 // Watchdog for autopilot, run by .github/workflows/agent-watchdog.yml every 15 minutes (GitHub's schedule is best
 // effort). It reads GET <site>/api/status?agent=1 and sends a Telegram alert when the agent's last heartbeat is more
-// than 10 minutes old (or the status server can't be read). While it stays down it re-alerts only every 60 minutes,
+// than 60 minutes old (or the status server can't be read; the server stores a heartbeat about every 50 minutes, see
+// api/status.js AGENT_WRITE_MS). While it stays down it re-alerts only every 60 minutes,
 // and it sends one "back online" message when heartbeats return. Its memory between runs is a tiny JSON state file
 // that the workflow keeps in the Actions cache. Needs no key and moves no money; the bot token is only ever sent to
 // Telegram, never printed.
 //   node scripts/agent-watchdog.mjs [--state FILE]      env: STATUS_URL or SITE_URL, ALERT_TELEGRAM_TOKEN, ALERT_TELEGRAM_CHAT_ID
 import fs from "node:fs";
 
-export const STALE_SEC = 10 * 60;
+export const STALE_SEC = 60 * 60;
 export const REALERT_MS = 60 * 60_000;
 
 /**

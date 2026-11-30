@@ -100,7 +100,7 @@ Two more team tests on 24 November ($15 in dollars and ₦5,811 back to dollars)
   [card update tx](https://celoscan.io/tx/0x089fcfc3ef04a5ae2fcb4c016f11d37c7955bd4e86bc32fae18eaa1732c1b327).
 - The agent wallet: [`0x8a69…7a1e`](https://celoscan.io/address/0x8a695cf54CB44753c8b784EB36d266f748617a1e).
 - [Live status](https://lokalpay.vercel.app/api/status?agent=1): `ageSec` is how many seconds since the agent last
-  checked in (normally under a few minutes), `lagBlocks` is how far behind the chain head it is, `celoBalance` is its
+  checked in (normally under an hour), `lagBlocks` is how far behind the chain head it is, `celoBalance` is its
   gas, and `autoRefund: true` means refused payments go back by themselves.
 - [Live rates](https://lokalpay.vercel.app/api/rate): Textile FX's current rate for each currency, and the most
   Textile will quote for each.

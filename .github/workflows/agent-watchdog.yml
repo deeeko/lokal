@@ -1,7 +1,8 @@
 name: agent-watchdog
 
 # Every 15 minutes: is autopilot alive? Reads the site's GET /api/status?agent=1 (the agent's signed heartbeat) and
-# sends a Telegram alert when the last heartbeat is more than 10 minutes old. While it stays down it re-alerts only
+# sends a Telegram alert when the last heartbeat is more than 60 minutes old (the server stores one about every 50
+# minutes). While it stays down it re-alerts only
 # every 60 minutes, and sends one "back online" message when it returns (scripts/agent-watchdog.mjs). Its memory
 # between runs is a small JSON file in the Actions cache. Holds no key and moves no money.
 # Secrets (optional; without them the alert is only printed in the run log): ALERT_TELEGRAM_TOKEN, ALERT_TELEGRAM_CHAT_ID.
