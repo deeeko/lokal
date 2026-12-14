@@ -198,6 +198,30 @@ test("handler: a signed heartbeat is stored apart from the deposits, throttled, 
   assert.deepEqual([re.code, re.body.agent], [200, null]);
 });
 
+test("handler: two server instances never both store the same heartbeat (each checks the store before writing)", async () => {
+  const { summary, agent } = stores();
+  const clock = { t: NOW };
+  const opts = { store: summary, agentStore: agent, env: () => ({ secret: SECRET, hasBlob: true }), now: () => clock.t };
+  const a = makeHandler(opts), b = makeHandler(opts);
+  const call = async (h, req) => { const res = mkRes(); await h(req, res); return res.body; };
+
+  assert.equal((await call(a, signedHb(hb({ at: iso(clock.t) })))).stored, 1, "instance A stores the first one");
+  clock.t += 60_000;
+  assert.equal((await call(b, signedHb(hb({ at: iso(clock.t) })))).stored, 0, "instance B reads it and has nothing new");
+
+  // the stored one gets old: A stores a fresh one; B still remembers the old one, so it checks the store and skips
+  clock.t += AGENT_WRITE_MS;
+  assert.equal((await call(a, signedHb(hb({ at: iso(clock.t) })))).stored, 1);
+  clock.t += 60_000;
+  assert.equal((await call(b, signedHb(hb({ at: iso(clock.t) })))).stored, 0, "B does not repeat A's fresh write");
+  assert.equal(agent.writes, 2);
+
+  // real news is still written at once by whichever instance gets it
+  clock.t += 60_000;
+  assert.equal((await call(b, signedHb(hb({ at: iso(clock.t), lowGas: true })))).stored, 1);
+  assert.equal(agent.writes, 3);
+});
+
 test("reporter: heartbeats are signed like reports, never queued; health tracks how long the server has been failing", async () => {
   const posts = [];
   let up = true;

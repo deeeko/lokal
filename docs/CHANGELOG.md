@@ -2,6 +2,17 @@
 
 Newest first. This was the README's progress log; it moved here when the README was cut to one page.
 
+## 2026-12-14: heartbeat stored every 2 hours
+
+- **The status server stores the agent's heartbeat about every 2 hours instead of every 50 minutes** (`AGENT_WRITE_MS`
+  in `api/status.js`), still at once when gas runs low, auto-refund is switched or the agent version changes.
+- When several server instances receive heartbeats, an instance now checks the stored heartbeat before writing, so two
+  instances never store the same heartbeat twice.
+- To match, the pay pages call the agent offline after **2½ hours** without a heartbeat (was 60 minutes), and the
+  GitHub Actions watchdog alerts on Telegram after **2½ hours** (was 60 minutes). Payments are unaffected: they are paid
+  when the agent is back, or refunded.
+- Tests: the new cutoffs, a normal 2-hour gap is not an outage, and a second instance does not repeat a fresh write.
+
 ## 2026-11-30: lighter heartbeat storage
 
 - **The status server stores the agent's heartbeat about every 50 minutes instead of every 4** (`AGENT_WRITE_MS` in

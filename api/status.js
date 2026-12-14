@@ -29,10 +29,10 @@ export {
 
 /**
  * A heartbeat is written to the blob at most this often unless lowGas, autoRefund or version changed (fewer storage
- * writes: under 900 a month even with autopilot running day and night). Keep it below AGENT_OFFLINE_MS (site) and
+ * writes: about 360 a month even with autopilot running day and night). Keep it below AGENT_OFFLINE_MS (site) and
  * STALE_SEC (watchdog).
  */
-export const AGENT_WRITE_MS = 50 * 60_000;
+export const AGENT_WRITE_MS = 120 * 60_000;
 
 const GET_CACHE = "public, s-maxage=10, stale-while-revalidate=30";
 const UNAVAILABLE = { ok: false, reason: "unavailable" };
@@ -145,12 +145,18 @@ export function makeHandler(opts = {}) {
     const hb = v.heartbeat;
     try {
       // the first heartbeat this instance sees: read what is stored, so a replay can be recognised
-      const stored = agentMemo ? agentMemo.stored : await readAgent({ fresh: true });
+      let stored = agentMemo ? agentMemo.stored : await readAgent({ fresh: true });
       if (Date.parse(hb.at) <= (agentMemo?.latestAt ?? 0)) return res.status(409).json({ ok: false, error: "old heartbeat" });
-      agentMemo.latestAt = Date.parse(hb.at);
-      const prev = stored?.heartbeat;
-      const changed = !prev || prev.lowGas !== hb.lowGas || prev.autoRefund !== hb.autoRefund || prev.version !== hb.version;
-      if (!changed && t - Date.parse(stored.lastSeen) < AGENT_WRITE_MS) return res.status(200).json({ ok: true, stored: 0 });
+      const due = (s) => {
+        const prev = s?.heartbeat;
+        const changed = !prev || prev.lowGas !== hb.lowGas || prev.autoRefund !== hb.autoRefund || prev.version !== hb.version;
+        return changed || t - Date.parse(s.lastSeen) >= AGENT_WRITE_MS;
+      };
+      // Another server instance may have stored a heartbeat since this one last read the blob: check before writing,
+      // so two instances never both store the same news.
+      if (due(stored) && t - agentMemo.readAt >= MEMORY_CACHE_MS) stored = await readAgent({ fresh: true });
+      agentMemo.latestAt = Math.max(agentMemo.latestAt, Date.parse(hb.at));
+      if (!due(stored)) return res.status(200).json({ ok: true, stored: 0 });
       const record = { v: 1, heartbeat: hb, lastSeen: new Date(t).toISOString() };
       await getAgentStore().replace(record);
       agentMemo = { readAt: now(), stored: { heartbeat: hb, lastSeen: record.lastSeen }, latestAt: Date.parse(hb.at) };
